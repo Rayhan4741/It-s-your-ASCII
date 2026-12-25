@@ -992,6 +992,54 @@ button {
   display: block;
 }
 
+.ascii-video-canvas {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+  max-height: calc(74vh - 40px);
+  width: auto;
+  height: auto;
+  border-radius: 6px;
+}
+
+.ascii-video-canvas[hidden] {
+  display: none;
+}
+
+.video-scrubber-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #12121a;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.video-scrubber-bar[hidden] {
+  display: none;
+}
+
+.video-time {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-secondary);
+  min-width: 36px;
+}
+
+.video-seek-slider {
+  flex: 1;
+}
+
+.btn.is-recording {
+  background: #ef4444;
+  color: #ffffff;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.35);
+}
+
+.btn.is-recording:hover:not(:disabled) {
+  background: #f87171;
+}
+
 .terminal-footer {
   display: flex;
   align-items: center;

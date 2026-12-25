@@ -6,7 +6,8 @@ Built with pure **HTML5**, **CSS3**, **Vanilla JavaScript (ES6+)**, and the **HT
 
 ## Features
 
-- **Local Image Upload**: Click-to-upload or drag-and-drop JPG, JPEG, PNG, and WEBP photographs (up to 10 MB) with validation, loading state, replace, and remove controls.
+- **Local Photo & Video Upload**: Click-to-upload or drag-and-drop photos (JPG, PNG, WEBP up to 10 MB) or videos (MP4, WEBM, MOV up to 50 MB) with validation, loading state, replace, and remove controls.
+- **Live Video-to-ASCII Playback**: Real-time 24 FPS Canvas ASCII video rendering with Play/Pause, Mute/Unmute, timeline scrubber, live studio controls, and browser-native `.webm` ASCII video recording (`MediaRecorder`).
 - **Aspect-Corrected ASCII Engine**: Uses off-screen Canvas sampling with monospace aspect-ratio correction and perceptual luminance (Rec. 601) to preserve facial proportions, eyes, and hair texture.
 - **Full-Color RGB & Monochrome Modes**: Instant switching between original pixel-accurate RGB ASCII and classic Black & White ASCII with optional tone inversion.
 - **Live Studio Controls**: Resolution / detail slider (60–240 columns), character set presets (*Portrait Balanced*, *High Density*, *Classic*, *Soft Shade*, and *Custom*), brightness, contrast, canvas background themes (*Obsidian*, *Charcoal*, *Midnight*, *Warm Paper*), and one-click reset.

@@ -65,7 +65,7 @@
       <div class="container">
         <div class="section-header">
           <h2 id="studio-heading" class="section-title">The Portrait Studio</h2>
-          <p class="section-caption">Choose a photograph to compose your ASCII keepsake.</p>
+          <p class="section-caption">Choose a photograph or short video to compose your ASCII keepsake.</p>
         </div>
 
         <!-- Error Banner -->
@@ -80,12 +80,12 @@
         </div>
 
         <!-- Upload Area -->
-        <div id="upload-zone" class="upload-zone" tabindex="0" role="button" aria-label="Upload a photograph by clicking or dropping a file">
+        <div id="upload-zone" class="upload-zone" tabindex="0" role="button" aria-label="Upload a photograph or video by clicking or dropping a file">
           <input
             type="file"
             id="file-input"
             class="sr-only"
-            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
           >
           <div class="upload-inner">
             <div class="upload-icon" aria-hidden="true">
@@ -95,8 +95,8 @@
                 <line x1="12" y1="3" x2="12" y2="15"></line>
               </svg>
             </div>
-            <p class="upload-title">Drop a photograph here, or <span class="upload-highlight">browse your device</span></p>
-            <p class="upload-meta">Supports JPG, PNG, and WEBP &middot; Up to 10 MB &middot; Processed 100% locally</p>
+            <p class="upload-title">Drop a photo or video here, or <span class="upload-highlight">browse your device</span></p>
+            <p class="upload-meta">Photos: JPG, PNG, WEBP (up to 10 MB) &middot; Videos: MP4, WEBM, MOV (up to 50 MB) &middot; 100% local</p>
           </div>
           <div id="upload-loading" class="upload-loading" hidden aria-live="polite">
             <span class="spinner" aria-hidden="true"></span>
@@ -108,10 +108,10 @@
         <div id="workspace" class="workspace" hidden>
           <!-- Left Sidebar: Original Preview & Controls -->
           <aside class="studio-sidebar" aria-label="Portrait Controls">
-            <!-- Original Image Preview -->
+            <!-- Original Media Preview -->
             <div class="panel source-panel">
               <div class="panel-header">
-                <h3 class="panel-title">Original Photograph</h3>
+                <h3 class="panel-title" id="source-panel-title">Original Photograph</h3>
                 <div class="source-actions">
                   <button type="button" id="replace-btn" class="btn btn-ghost btn-xs">Replace</button>
                   <button type="button" id="remove-btn" class="btn btn-ghost btn-xs btn-danger-text">Remove</button>
@@ -119,6 +119,7 @@
               </div>
               <div class="source-preview-wrap">
                 <img id="source-preview" class="source-preview" alt="Uploaded photograph preview">
+                <video id="source-video" class="source-preview" muted loop playsinline hidden aria-label="Uploaded video preview"></video>
               </div>
               <div id="image-meta" class="image-meta"></div>
             </div>
@@ -241,6 +242,7 @@
                 </div>
                 <div class="terminal-title" id="terminal-title">portrait.ascii &middot; Full Color</div>
                 <div class="terminal-anim-controls">
+                  <!-- Photo reveal animation controls -->
                   <button type="button" id="anim-play-btn" class="btn btn-ghost btn-xs" title="Replay reveal animation">
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <polygon points="5 3 19 12 5 21 5 3"></polygon>
@@ -253,11 +255,25 @@
                     </svg>
                     <span>Skip</span>
                   </button>
+                  <!-- Video playback controls -->
+                  <button type="button" id="video-play-btn" class="btn btn-ghost btn-xs" hidden title="Play or pause ASCII video">
+                    <span id="video-play-label">Pause</span>
+                  </button>
+                  <button type="button" id="video-mute-btn" class="btn btn-ghost btn-xs" hidden title="Mute or unmute video audio">
+                    <span id="video-mute-label">Unmute</span>
+                  </button>
                 </div>
               </div>
 
               <div class="terminal-body" id="terminal-body" tabindex="0" aria-label="Generated ASCII portrait preview">
                 <pre id="ascii-output" class="ascii-output" aria-live="off"></pre>
+                <canvas id="ascii-video-canvas" class="ascii-video-canvas" hidden aria-label="Live ASCII video preview"></canvas>
+              </div>
+
+              <div id="video-scrubber-bar" class="video-scrubber-bar" hidden>
+                <span id="video-time-current" class="video-time">0:00</span>
+                <input type="range" id="video-seek-slider" class="slider video-seek-slider" min="0" max="100" step="0.1" value="0" aria-label="Seek video timeline">
+                <span id="video-time-total" class="video-time">0:00</span>
               </div>
 
               <div class="terminal-footer">
@@ -268,13 +284,19 @@
 
             <!-- Export Toolbar -->
             <div class="export-bar" aria-label="Export portrait">
+              <button type="button" id="record-video-btn" class="btn btn-primary" hidden>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="8"></circle>
+                </svg>
+                <span id="record-video-label">Record ASCII Video</span>
+              </button>
               <button type="button" id="download-png-btn" class="btn btn-primary">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
                   <polyline points="7 10 12 15 17 10"></polyline>
                   <line x1="12" y1="15" x2="12" y2="3"></line>
                 </svg>
-                <span>Download PNG</span>
+                <span id="download-png-label">Download PNG</span>
               </button>
               <button type="button" id="download-txt-btn" class="btn btn-secondary">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
