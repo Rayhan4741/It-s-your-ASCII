@@ -65,11 +65,7 @@
       <div class="container">
         <div class="section-header">
           <h2 id="studio-heading" class="section-title">The Portrait Studio</h2>
-          <p class="section-caption">Choose a photograph to compose your ASCII keepsake.</p>
-          <div class="studio-mode-tabs" role="tablist" aria-label="Studio media type">
-            <button type="button" id="tab-photo" class="mode-tab is-active" role="tab" aria-selected="true" data-media-tab="image">Photo Portrait</button>
-            <button type="button" id="tab-video" class="mode-tab" role="tab" aria-selected="false" data-media-tab="video">Video ASCII</button>
-          </div>
+          <p class="section-caption">Choose a photograph or short video to compose your ASCII keepsake.</p>
         </div>
 
         <!-- Error Banner -->
@@ -84,12 +80,12 @@
         </div>
 
         <!-- Upload Area -->
-        <div id="upload-zone" class="upload-zone" tabindex="0" role="button" aria-label="Upload a photograph by clicking or dropping a file">
+        <div id="upload-zone" class="upload-zone" tabindex="0" role="button" aria-label="Upload a photograph or video by clicking or dropping a file">
           <input
             type="file"
             id="file-input"
             class="sr-only"
-            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            accept=".jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime"
           >
           <div class="upload-inner">
             <div class="upload-icon" aria-hidden="true">
@@ -99,8 +95,8 @@
                 <line x1="12" y1="3" x2="12" y2="15"></line>
               </svg>
             </div>
-            <p class="upload-title" id="upload-title">Drop a photograph here, or <span class="upload-highlight">browse your device</span></p>
-            <p class="upload-meta" id="upload-meta">Supports JPG, PNG, and WEBP &middot; Up to 10 MB &middot; Processed 100% locally</p>
+            <p class="upload-title">Drop a photo or video here, or <span class="upload-highlight">browse your device</span></p>
+            <p class="upload-meta">Photos: JPG, PNG, WEBP (up to 10 MB) &middot; Videos: MP4, WEBM, MOV (up to 50 MB) &middot; 100% local</p>
           </div>
           <div id="upload-loading" class="upload-loading" hidden aria-live="polite">
             <span class="spinner" aria-hidden="true"></span>
@@ -161,9 +157,9 @@
               <div class="control-group">
                 <label for="charset-select" class="control-label">Character Set</label>
                 <select id="charset-select" class="select-input">
-                  <option value="standard" selected>Balanced Portrait ( .,:;+=*#%@)</option>
+                  <option value="standard" selected>Portrait Clear ( .,:;+*?%S#@)</option>
                   <option value="dense">High Density (Detailed shading)</option>
-                  <option value="minimal">Minimal ( .:-=#@)</option>
+                  <option value="minimal">Classic ( .:-=+*#%@)</option>
                   <option value="blocks">Soft Shade ( ░▒▓█)</option>
                   <option value="custom">Custom Characters</option>
                 </select>
@@ -173,9 +169,9 @@
                     type="text"
                     id="custom-charset-input"
                     class="text-input"
-                    value=" .,:;+=*#%@"
+                    value=" .,:;+*?%S#@"
                     maxlength="80"
-                    placeholder="Dark to light, e.g.  .,:;+=*#%@"
+                    placeholder="Dark to light, e.g.  .,:;+*?%S#@"
                     autocomplete="off"
                     spellcheck="false"
                   >
@@ -187,27 +183,36 @@
               <div class="control-group">
                 <div class="control-row">
                   <label for="brightness-slider" class="control-label">Brightness</label>
-                  <span id="brightness-value" class="control-value">0</span>
+                  <span id="brightness-value" class="control-value">+6</span>
                 </div>
-                <input type="range" id="brightness-slider" class="slider" min="-80" max="80" step="2" value="0">
+                <input type="range" id="brightness-slider" class="slider" min="-80" max="80" step="2" value="6">
               </div>
 
               <!-- Contrast -->
               <div class="control-group">
                 <div class="control-row">
                   <label for="contrast-slider" class="control-label">Contrast</label>
-                  <span id="contrast-value" class="control-value">+10</span>
+                  <span id="contrast-value" class="control-value">+14</span>
                 </div>
-                <input type="range" id="contrast-slider" class="slider" min="-80" max="100" step="2" value="10">
+                <input type="range" id="contrast-slider" class="slider" min="-80" max="100" step="2" value="14">
               </div>
 
               <!-- Shadow Boost (Backlit Face Recovery) -->
               <div class="control-group">
                 <div class="control-row">
-                  <label for="shadow-slider" class="control-label">Shadow Light</label>
-                  <span id="shadow-value" class="control-value">20%</span>
+                  <label for="shadow-slider" class="control-label">Face &amp; Shadow Light</label>
+                  <span id="shadow-value" class="control-value">35%</span>
                 </div>
-                <input type="range" id="shadow-slider" class="slider" min="0" max="100" step="5" value="20">
+                <input type="range" id="shadow-slider" class="slider" min="0" max="100" step="5" value="35">
+              </div>
+
+              <!-- Color Glow Fill Toggle -->
+              <div class="control-group control-inline">
+                <label for="glow-toggle" class="control-label">Rich Color Depth</label>
+                <label class="switch">
+                  <input type="checkbox" id="glow-toggle" checked>
+                  <span class="switch-track"></span>
+                </label>
               </div>
 
               <!-- Invert Tone Toggle -->
