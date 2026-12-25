@@ -21,10 +21,10 @@
   };
 
   const BG_THEMES = {
-    obsidian: { bg: '#07070b', rgb: [7, 7, 11], monoFg: '#e9e4f5', noteFg: '#9b95ad', isLight: false },
-    charcoal: { bg: '#14141d', rgb: [20, 20, 29], monoFg: '#f0ecf8', noteFg: '#a8a2b8', isLight: false },
-    midnight: { bg: '#140e1d', rgb: [20, 14, 29], monoFg: '#efe6fa', noteFg: '#b8a8cf', isLight: false },
-    paper:    { bg: '#f4efe6', rgb: [244, 239, 230], monoFg: '#1d1a24', noteFg: '#635c70', isLight: true },
+    obsidian: { bg: '#07070b', monoFg: '#e9e4f5', noteFg: '#9b95ad', isLight: false },
+    charcoal: { bg: '#14141d', monoFg: '#f0ecf8', noteFg: '#a8a2b8', isLight: false },
+    midnight: { bg: '#140e1d', monoFg: '#efe6fa', noteFg: '#b8a8cf', isLight: false },
+    paper:    { bg: '#f4efe6', monoFg: '#1d1a24', noteFg: '#635c70', isLight: true },
   };
 
   function getDefaultColumns() {
@@ -53,7 +53,9 @@
     objectUrl: null,
     fileName: '',
     fileSize: 0,
+    uploadToken: 0,
     settings: createDefaultSettings(),
+    pixelCache: null, // { image, cols, rows, bgKey, pixels }
     ascii: null, // { columns, rows, plainLines, colorGrid }
     animFrameId: null,
     isAnimating: false,
@@ -233,10 +235,17 @@
     }
 
     setLoadingState(true);
+    const token = ++state.uploadToken;
     const nextUrl = URL.createObjectURL(file);
     const img = new Image();
 
     img.onload = () => {
+      // Ignore stale loads if a newer upload started before this one finished
+      if (token !== state.uploadToken) {
+        URL.revokeObjectURL(nextUrl);
+        return;
+      }
+
       if (!img.naturalWidth || !img.naturalHeight) {
         URL.revokeObjectURL(nextUrl);
         setLoadingState(false);
@@ -253,6 +262,7 @@
       state.objectUrl = nextUrl;
       state.fileName = file.name || 'portrait';
       state.fileSize = file.size;
+      state.pixelCache = null;
 
       dom.sourcePreview.src = nextUrl;
       dom.imageMeta.textContent = '';
@@ -273,6 +283,7 @@
 
     img.onerror = () => {
       URL.revokeObjectURL(nextUrl);
+      if (token !== state.uploadToken) return;
       setLoadingState(false);
       const msg = 'Unable to decode this image. It may be corrupted or an unsupported format.';
       showError(msg);
@@ -283,10 +294,12 @@
   }
 
   function removeCurrentImage() {
+    state.uploadToken++;
     cancelAnimation();
     revokeCurrentObjectUrl();
 
     state.image = null;
+    state.pixelCache = null;
     state.ascii = null;
     state.fileName = '';
     state.fileSize = 0;
@@ -395,8 +408,21 @@
     }
 
     const theme = BG_THEMES[settings.bgKey] || BG_THEMES.obsidian;
-    const rawPixels = downsampleImageToCanvas(img, effectiveCols, rows, theme.bg);
-    const pixels = applyClarityPass(rawPixels, effectiveCols, rows, 0.42);
+    let pixels;
+    const cache = state.pixelCache;
+    if (
+      cache &&
+      cache.image === img &&
+      cache.cols === effectiveCols &&
+      cache.rows === rows &&
+      cache.bgKey === settings.bgKey
+    ) {
+      pixels = cache.pixels;
+    } else {
+      const rawPixels = downsampleImageToCanvas(img, effectiveCols, rows, theme.bg);
+      pixels = applyClarityPass(rawPixels, effectiveCols, rows, 0.42);
+      state.pixelCache = { image: img, cols: effectiveCols, rows, bgKey: settings.bgKey, pixels };
+    }
 
     const ramp = getActiveCharset();
     const rampLastIdx = ramp.length - 1;
@@ -676,6 +702,10 @@
 
     const exportCanvas = document.createElement('canvas');
     const ctx = exportCanvas.getContext('2d');
+    if (!ctx) {
+      showToast('Canvas 2D context is unavailable in this browser.', true);
+      return;
+    }
 
     const baseFontSize = 14;
     const fontFamily = '"Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace';
@@ -714,6 +744,7 @@
         ctx.fillText(plainLines[y], paddingX, paddingTop + y * lineHeight);
       }
     } else {
+      let lastFill = '';
       for (let y = 0; y < rows; y++) {
         const line = plainLines[y];
         const drawY = paddingTop + y * lineHeight;
@@ -723,7 +754,11 @@
           const ch = line[x];
           if (ch === ' ') continue;
           const cIdx = (rowOffset + x) * 3;
-          ctx.fillStyle = `rgb(${colorGrid[cIdx]},${colorGrid[cIdx + 1]},${colorGrid[cIdx + 2]})`;
+          const fill = `rgb(${colorGrid[cIdx]},${colorGrid[cIdx + 1]},${colorGrid[cIdx + 2]})`;
+          if (fill !== lastFill) {
+            ctx.fillStyle = fill;
+            lastFill = fill;
+          }
           ctx.fillText(ch, paddingX + x * charWidth, drawY);
         }
       }
@@ -847,8 +882,12 @@
     // Error banner dismiss
     dom.errorDismiss.addEventListener('click', clearError);
 
-    // Upload click & keyboard support
-    dom.uploadZone.addEventListener('click', () => dom.fileInput.click());
+    // Upload click & keyboard support (guard against bubbled clicks from child fileInput)
+    dom.uploadZone.addEventListener('click', (e) => {
+      if (e.target === dom.fileInput) return;
+      if (dom.uploadZone.getAttribute('aria-busy') === 'true') return;
+      dom.fileInput.click();
+    });
     dom.uploadZone.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -862,24 +901,35 @@
       dom.fileInput.value = '';
     });
 
-    // Drag & drop support
-    ['dragenter', 'dragover'].forEach((eventName) => {
-      dom.uploadZone.addEventListener(eventName, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dom.uploadZone.classList.add('is-dragover');
-      });
+    // Drag & drop support (depth counter prevents child-element dragleave flicker)
+    let dragDepth = 0;
+
+    dom.uploadZone.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragDepth++;
+      dom.uploadZone.classList.add('is-dragover');
     });
 
-    ['dragleave', 'drop'].forEach((eventName) => {
-      dom.uploadZone.addEventListener(eventName, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
+    dom.uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    dom.uploadZone.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) {
         dom.uploadZone.classList.remove('is-dragover');
-      });
+      }
     });
 
     dom.uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dragDepth = 0;
+      dom.uploadZone.classList.remove('is-dragover');
       const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (file) handleFileUpload(file);
     });
@@ -943,16 +993,9 @@
       swatch.addEventListener('click', () => {
         const bgKey = swatch.dataset.bg;
         if (bgKey === state.settings.bgKey) return;
-        const prevLight = BG_THEMES[state.settings.bgKey].isLight;
-        const nextLight = BG_THEMES[bgKey].isLight;
-
         state.settings.bgKey = bgKey;
         syncControlsToState();
-
-        // Regenerate when switching between light and dark backgrounds so ink mapping & alpha composite update
-        if (prevLight !== nextLight) {
-          regeneratePortrait({ animate: false });
-        }
+        regeneratePortrait({ animate: false });
       });
     });
 
