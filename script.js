@@ -19,7 +19,7 @@
   const MAX_OUTPUT_ROWS = 360;
 
   const CHAR_SETS = {
-    standard: ' .,:;i1tfLCG08@',
+    standard: ' .,:;+*?%S#@',
     dense: " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
     minimal: ' .:-=+*#%@',
     blocks: ' ░▒▓█',
@@ -33,7 +33,7 @@
   };
 
   function getDefaultColumns() {
-    return window.innerWidth <= 700 ? 104 : 160;
+    return window.innerWidth <= 700 ? 112 : 180;
   }
 
   function createDefaultSettings() {
@@ -44,6 +44,8 @@
       customCharset: CHAR_SETS.standard,
       brightness: 6,
       contrast: 14,
+      shadowBoost: 35,
+      colorDepth: true,
       invert: false,
       bgKey: 'obsidian',
     };
@@ -111,6 +113,9 @@
     brightnessValue: document.getElementById('brightness-value'),
     contrastSlider: document.getElementById('contrast-slider'),
     contrastValue: document.getElementById('contrast-value'),
+    shadowSlider: document.getElementById('shadow-slider'),
+    shadowValue: document.getElementById('shadow-value'),
+    glowToggle: document.getElementById('glow-toggle'),
     invertToggle: document.getElementById('invert-toggle'),
     bgSwatches: document.querySelectorAll('.swatch[data-bg]'),
 
@@ -614,6 +619,7 @@
 
     const brightness = settings.brightness;
     const contrast = settings.contrast;
+    const shadowStrength = (settings.shadowBoost || 0) / 100;
     const contrastFactor = (259 * (contrast + 255)) / (255 * (259 - contrast));
 
     const plainLines = new Array(rows);
@@ -633,9 +639,19 @@
 
       for (let x = 0; x < effectiveCols; x++) {
         const idx = (rowPixelOffset + x) * 4;
-        const rAdj = clamp(Math.round(contrastFactor * (pixels[idx] - 128) + 128 + brightness), 0, 255);
-        const gAdj = clamp(Math.round(contrastFactor * (pixels[idx + 1] - 128) + 128 + brightness), 0, 255);
-        const bAdj = clamp(Math.round(contrastFactor * (pixels[idx + 2] - 128) + 128 + brightness), 0, 255);
+        let rAdj = clamp(Math.round(contrastFactor * (pixels[idx] - 128) + 128 + brightness), 0, 255);
+        let gAdj = clamp(Math.round(contrastFactor * (pixels[idx + 1] - 128) + 128 + brightness), 0, 255);
+        let bAdj = clamp(Math.round(contrastFactor * (pixels[idx + 2] - 128) + 128 + brightness), 0, 255);
+
+        // Selective shadow recovery lifts backlit/shaded faces without blowing out bright backgrounds
+        if (shadowStrength > 0) {
+          const baseLum = (0.299 * rAdj + 0.587 * gAdj + 0.114 * bAdj) / 255;
+          const inv = 1 - baseLum;
+          const gain = 1 + shadowStrength * 1.45 * inv * inv;
+          rAdj = clamp(Math.round(rAdj * gain), 0, 255);
+          gAdj = clamp(Math.round(gAdj * gain), 0, 255);
+          bAdj = clamp(Math.round(bAdj * gain), 0, 255);
+        }
 
         const rOut = colorLiftLUT[rAdj];
         const gOut = colorLiftLUT[gAdj];
@@ -654,7 +670,7 @@
 
         // In Full Color mode on dark backgrounds, lift the minimum glyph density for non-black pixels
         if (isColorMode && !theme.isLight && rawLum > 0.04) {
-          mapped = 0.22 + mapped * 0.78;
+          mapped = 0.24 + mapped * 0.76;
         }
 
         const charIdx = clamp(Math.round(mapped * rampLastIdx), 0, rampLastIdx);
@@ -737,6 +753,7 @@
       return;
     }
 
+    const useGlowFill = Boolean(state.settings.colorDepth) && !theme.isLight;
     let lastFill = '';
     for (let y = 0; y < rows; y++) {
       const line = plainLines[y];
@@ -747,12 +764,23 @@
         const ch = line[x];
         if (ch === ' ') continue;
         const cIdx = (rowOffset + x) * 3;
-        const fill = `rgb(${colorGrid[cIdx]},${colorGrid[cIdx + 1]},${colorGrid[cIdx + 2]})`;
+        const r = colorGrid[cIdx];
+        const g = colorGrid[cIdx + 1];
+        const b = colorGrid[cIdx + 2];
+        const drawX = pad + x * charWidth;
+
+        if (useGlowFill) {
+          ctx.fillStyle = `rgba(${r},${g},${b},0.24)`;
+          ctx.fillRect(drawX, drawY, charWidth + 0.6, lineHeight + 0.6);
+          lastFill = '';
+        }
+
+        const fill = `rgb(${r},${g},${b})`;
         if (fill !== lastFill) {
           ctx.fillStyle = fill;
           lastFill = fill;
         }
-        ctx.fillText(ch, pad + x * charWidth, drawY);
+        ctx.fillText(ch, drawX, drawY);
       }
     }
   }
@@ -886,6 +914,9 @@
     let curG = grid[rowOffset * 3 + 1] & 0xfc;
     let curB = grid[rowOffset * 3 + 2] & 0xfc;
 
+    const theme = BG_THEMES[state.settings.bgKey] || BG_THEMES.obsidian;
+    const useGlowFill = Boolean(state.settings.colorDepth) && !theme.isLight;
+
     for (let x = 1; x <= cols; x++) {
       let sameColor = false;
       let nextR = 0;
@@ -903,6 +934,9 @@
       if (!sameColor) {
         const span = document.createElement('span');
         span.style.color = `rgb(${curR},${curG},${curB})`;
+        if (useGlowFill) {
+          span.style.backgroundColor = `rgba(${curR},${curG},${curB},0.22)`;
+        }
         span.textContent = lineText.slice(runStart, x);
         lineEl.appendChild(span);
 
@@ -1118,6 +1152,7 @@
         ctx.fillText(plainLines[y], paddingX, paddingTop + y * lineHeight);
       }
     } else {
+      const useGlowFill = Boolean(state.settings.colorDepth) && !theme.isLight;
       let lastFill = '';
       for (let y = 0; y < rows; y++) {
         const line = plainLines[y];
@@ -1128,12 +1163,23 @@
           const ch = line[x];
           if (ch === ' ') continue;
           const cIdx = (rowOffset + x) * 3;
-          const fill = `rgb(${colorGrid[cIdx]},${colorGrid[cIdx + 1]},${colorGrid[cIdx + 2]})`;
+          const r = colorGrid[cIdx];
+          const g = colorGrid[cIdx + 1];
+          const b = colorGrid[cIdx + 2];
+          const drawX = paddingX + x * charWidth;
+
+          if (useGlowFill) {
+            ctx.fillStyle = `rgba(${r},${g},${b},0.24)`;
+            ctx.fillRect(drawX, drawY, charWidth + 0.6, lineHeight + 0.6);
+            lastFill = '';
+          }
+
+          const fill = `rgb(${r},${g},${b})`;
           if (fill !== lastFill) {
             ctx.fillStyle = fill;
             lastFill = fill;
           }
-          ctx.fillText(ch, paddingX + x * charWidth, drawY);
+          ctx.fillText(ch, drawX, drawY);
         }
       }
     }
@@ -1225,6 +1271,10 @@
     dom.contrastSlider.value = String(s.contrast);
     dom.contrastValue.textContent = formatSigned(s.contrast);
 
+    dom.shadowSlider.value = String(s.shadowBoost);
+    dom.shadowValue.textContent = `${s.shadowBoost}%`;
+
+    dom.glowToggle.checked = s.colorDepth;
     dom.invertToggle.checked = s.invert;
 
     dom.bgSwatches.forEach((swatch) => {
@@ -1354,6 +1404,19 @@
       state.settings.contrast = Number(e.target.value);
       dom.contrastValue.textContent = formatSigned(state.settings.contrast);
       debouncedRegenerate();
+    });
+
+    // Shadow boost slider (backlit face recovery)
+    dom.shadowSlider.addEventListener('input', (e) => {
+      state.settings.shadowBoost = Number(e.target.value);
+      dom.shadowValue.textContent = `${state.settings.shadowBoost}%`;
+      debouncedRegenerate();
+    });
+
+    // Rich color depth toggle
+    dom.glowToggle.addEventListener('change', (e) => {
+      state.settings.colorDepth = e.target.checked;
+      regeneratePortrait({ animate: false });
     });
 
     // Invert tone toggle

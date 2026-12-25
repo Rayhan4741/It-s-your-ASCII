@@ -144,9 +144,9 @@
               <div class="control-group">
                 <div class="control-row">
                   <label for="resolution-slider" class="control-label">Portrait Detail</label>
-                  <span id="resolution-value" class="control-value">160 cols</span>
+                  <span id="resolution-value" class="control-value">180 cols</span>
                 </div>
-                <input type="range" id="resolution-slider" class="slider" min="60" max="240" step="4" value="160">
+                <input type="range" id="resolution-slider" class="slider" min="60" max="240" step="4" value="180">
                 <div class="slider-hints">
                   <span>Minimal</span>
                   <span>Ultra Detail</span>
@@ -157,7 +157,7 @@
               <div class="control-group">
                 <label for="charset-select" class="control-label">Character Set</label>
                 <select id="charset-select" class="select-input">
-                  <option value="standard" selected>Portrait Balanced ( .,:;i1tfLCG08@)</option>
+                  <option value="standard" selected>Portrait Clear ( .,:;+*?%S#@)</option>
                   <option value="dense">High Density (Detailed shading)</option>
                   <option value="minimal">Classic ( .:-=+*#%@)</option>
                   <option value="blocks">Soft Shade ( ░▒▓█)</option>
@@ -169,9 +169,9 @@
                     type="text"
                     id="custom-charset-input"
                     class="text-input"
-                    value=" .,:;i1tfLCG08@"
+                    value=" .,:;+*?%S#@"
                     maxlength="80"
-                    placeholder="Dark to light, e.g.  .,:;i1tfLCG08@"
+                    placeholder="Dark to light, e.g.  .,:;+*?%S#@"
                     autocomplete="off"
                     spellcheck="false"
                   >
@@ -195,6 +195,24 @@
                   <span id="contrast-value" class="control-value">+14</span>
                 </div>
                 <input type="range" id="contrast-slider" class="slider" min="-80" max="100" step="2" value="14">
+              </div>
+
+              <!-- Shadow Boost (Backlit Face Recovery) -->
+              <div class="control-group">
+                <div class="control-row">
+                  <label for="shadow-slider" class="control-label">Face &amp; Shadow Light</label>
+                  <span id="shadow-value" class="control-value">35%</span>
+                </div>
+                <input type="range" id="shadow-slider" class="slider" min="0" max="100" step="5" value="35">
+              </div>
+
+              <!-- Color Glow Fill Toggle -->
+              <div class="control-group control-inline">
+                <label for="glow-toggle" class="control-label">Rich Color Depth</label>
+                <label class="switch">
+                  <input type="checkbox" id="glow-toggle" checked>
+                  <span class="switch-track"></span>
+                </label>
               </div>
 
               <!-- Invert Tone Toggle -->
