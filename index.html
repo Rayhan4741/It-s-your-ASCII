@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="A Little Piece of You — Transform your cherished photographs into detailed, colorful or monochrome ASCII art privately in your browser.">
+  <meta name="theme-color" content="#09090d">
+  <title>A Little Piece of You — ASCII Portrait Studio</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand" aria-label="A Little Piece of You Home">
+        <span class="brand-mark" aria-hidden="true">.:*</span>
+        <span class="brand-name">ASCII Portrait Studio</span>
+      </a>
+      <a href="#studio" class="header-link">Open Studio</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="container hero-content">
+        <div class="hero-ornament" aria-hidden="true">
+          <span class="ornament-line"></span>
+          <span class="ornament-glyphs">· : * # * : ·</span>
+          <span class="ornament-line"></span>
+        </div>
+
+        <h1 id="hero-heading" class="hero-title">A Little Piece of You.</h1>
+
+        <p class="hero-subtitle">
+          Some pictures hold memories. Some become art.<br class="desktop-break">
+          Upload a photo and let the magic happen.
+        </p>
+
+        <div class="hero-actions">
+          <button type="button" id="hero-cta" class="btn btn-primary btn-lg">
+            <span>Create Your Portrait</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <polyline points="19 12 12 19 5 12"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <p class="privacy-note">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+          <span>Your memories stay yours. All image processing happens locally in your browser.</span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Main Studio Section -->
+    <section id="studio" class="studio-section" aria-labelledby="studio-heading">
+      <div class="container">
+        <div class="section-header">
+          <h2 id="studio-heading" class="section-title">The Portrait Studio</h2>
+          <p class="section-caption">Choose a photograph to compose your ASCII keepsake.</p>
+        </div>
+
+        <!-- Error Banner -->
+        <div id="error-banner" class="error-banner" role="alert" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span id="error-text"></span>
+          <button type="button" id="error-dismiss" class="icon-btn" aria-label="Dismiss error">&times;</button>
+        </div>
+
+        <!-- Upload Area -->
+        <div id="upload-zone" class="upload-zone" tabindex="0" role="button" aria-label="Upload a photograph by clicking or dropping a file">
+          <input
+            type="file"
+            id="file-input"
+            class="sr-only"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+          >
+          <div class="upload-inner">
+            <div class="upload-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <p class="upload-title">Drop a photograph here, or <span class="upload-highlight">browse your device</span></p>
+            <p class="upload-meta">Supports JPG, PNG, and WEBP &middot; Up to 10 MB &middot; Processed 100% locally</p>
+          </div>
+          <div id="upload-loading" class="upload-loading" hidden aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Composing your portrait&hellip;</span>
+          </div>
+        </div>
+
+        <!-- Studio Workspace (revealed once an image is loaded) -->
+        <div id="workspace" class="workspace" hidden>
+          <!-- Left Sidebar: Original Preview & Controls -->
+          <aside class="studio-sidebar" aria-label="Portrait Controls">
+            <!-- Original Image Preview -->
+            <div class="panel source-panel">
+              <div class="panel-header">
+                <h3 class="panel-title">Original Photograph</h3>
+                <div class="source-actions">
+                  <button type="button" id="replace-btn" class="btn btn-ghost btn-xs">Replace</button>
+                  <button type="button" id="remove-btn" class="btn btn-ghost btn-xs btn-danger-text">Remove</button>
+                </div>
+              </div>
+              <div class="source-preview-wrap">
+                <img id="source-preview" class="source-preview" alt="Uploaded photograph preview">
+              </div>
+              <div id="image-meta" class="image-meta"></div>
+            </div>
+
+            <!-- Controls Panel -->
+            <div class="panel controls-panel">
+              <div class="panel-header">
+                <h3 class="panel-title">Studio Controls</h3>
+                <button type="button" id="reset-settings-btn" class="btn btn-ghost btn-xs">Reset All</button>
+              </div>
+
+              <!-- Color Mode -->
+              <div class="control-group">
+                <span class="control-label">Color Palette</span>
+                <div class="segmented" role="group" aria-label="Color mode">
+                  <button type="button" class="segmented-btn is-active" data-mode="color" aria-pressed="true">Full Color</button>
+                  <button type="button" class="segmented-btn" data-mode="mono" aria-pressed="false">Black &amp; White</button>
+                </div>
+              </div>
+
+              <!-- Detail / Resolution Slider -->
+              <div class="control-group">
+                <div class="control-row">
+                  <label for="resolution-slider" class="control-label">Portrait Detail</label>
+                  <span id="resolution-value" class="control-value">160 cols</span>
+                </div>
+                <input type="range" id="resolution-slider" class="slider" min="60" max="240" step="4" value="160">
+                <div class="slider-hints">
+                  <span>Minimal</span>
+                  <span>Ultra Detail</span>
+                </div>
+              </div>
+
+              <!-- Character Set -->
+              <div class="control-group">
+                <label for="charset-select" class="control-label">Character Set</label>
+                <select id="charset-select" class="select-input">
+                  <option value="standard" selected>Portrait Balanced ( .,:;i1tfLCG08@)</option>
+                  <option value="dense">High Density (Detailed shading)</option>
+                  <option value="minimal">Classic ( .:-=+*#%@)</option>
+                  <option value="blocks">Soft Shade ( ░▒▓█)</option>
+                  <option value="custom">Custom Characters</option>
+                </select>
+                <div id="custom-charset-wrap" class="custom-charset-wrap" hidden>
+                  <label for="custom-charset-input" class="sr-only">Custom character ramp from darkest to brightest</label>
+                  <input
+                    type="text"
+                    id="custom-charset-input"
+                    class="text-input"
+                    value=" .,:;i1tfLCG08@"
+                    maxlength="80"
+                    placeholder="Dark to light, e.g.  .,:;i1tfLCG08@"
+                    autocomplete="off"
+                    spellcheck="false"
+                  >
+                  <span class="input-hint">Ordered from darkest to brightest tone (min 2 chars).</span>
+                </div>
+              </div>
+
+              <!-- Brightness -->
+              <div class="control-group">
+                <div class="control-row">
+                  <label for="brightness-slider" class="control-label">Brightness</label>
+                  <span id="brightness-value" class="control-value">+6</span>
+                </div>
+                <input type="range" id="brightness-slider" class="slider" min="-80" max="80" step="2" value="6">
+              </div>
+
+              <!-- Contrast -->
+              <div class="control-group">
+                <div class="control-row">
+                  <label for="contrast-slider" class="control-label">Contrast</label>
+                  <span id="contrast-value" class="control-value">+14</span>
+                </div>
+                <input type="range" id="contrast-slider" class="slider" min="-80" max="100" step="2" value="14">
+              </div>
+
+              <!-- Invert Tone Toggle -->
+              <div class="control-group control-inline">
+                <label for="invert-toggle" class="control-label">Invert Character Mapping</label>
+                <label class="switch">
+                  <input type="checkbox" id="invert-toggle">
+                  <span class="switch-track"></span>
+                </label>
+              </div>
+
+              <!-- Background Preview -->
+              <div class="control-group">
+                <span class="control-label">Canvas Background</span>
+                <div class="bg-swatches" role="group" aria-label="Preview background">
+                  <button type="button" class="swatch is-active" data-bg="obsidian" title="Obsidian Black" aria-label="Obsidian Black background" aria-pressed="true">
+                    <span class="swatch-dot" style="background:#07070b;"></span>
+                    <span class="swatch-name">Obsidian</span>
+                  </button>
+                  <button type="button" class="swatch" data-bg="charcoal" title="Soft Charcoal" aria-label="Soft Charcoal background" aria-pressed="false">
+                    <span class="swatch-dot" style="background:#14141d;"></span>
+                    <span class="swatch-name">Charcoal</span>
+                  </button>
+                  <button type="button" class="swatch" data-bg="midnight" title="Midnight Plum" aria-label="Midnight Plum background" aria-pressed="false">
+                    <span class="swatch-dot" style="background:#140e1d;"></span>
+                    <span class="swatch-name">Midnight</span>
+                  </button>
+                  <button type="button" class="swatch" data-bg="paper" title="Warm Paper" aria-label="Warm Paper background" aria-pressed="false">
+                    <span class="swatch-dot" style="background:#f4efe6;"></span>
+                    <span class="swatch-name">Paper</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Right Stage: ASCII Preview Terminal & Export -->
+          <div class="studio-stage">
+            <div class="terminal-frame" id="terminal-frame" data-bg="obsidian">
+              <div class="terminal-header">
+                <div class="window-dots" aria-hidden="true">
+                  <span class="dot dot-rose"></span>
+                  <span class="dot dot-lavender"></span>
+                  <span class="dot dot-muted"></span>
+                </div>
+                <div class="terminal-title" id="terminal-title">portrait.ascii &middot; Full Color</div>
+                <div class="terminal-anim-controls">
+                  <button type="button" id="anim-play-btn" class="btn btn-ghost btn-xs" title="Replay reveal animation">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                    </svg>
+                    <span>Replay</span>
+                  </button>
+                  <button type="button" id="anim-stop-btn" class="btn btn-ghost btn-xs" hidden title="Skip animation and show full portrait">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <rect x="6" y="6" width="12" height="12"></rect>
+                    </svg>
+                    <span>Skip</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="terminal-body" id="terminal-body" tabindex="0" aria-label="Generated ASCII portrait preview">
+                <pre id="ascii-output" class="ascii-output" aria-live="off"></pre>
+              </div>
+
+              <div class="terminal-footer">
+                <span id="ascii-stats" class="terminal-stats">0 &times; 0 characters</span>
+                <span class="terminal-privacy">Local canvas render</span>
+              </div>
+            </div>
+
+            <!-- Export Toolbar -->
+            <div class="export-bar" aria-label="Export portrait">
+              <button type="button" id="download-png-btn" class="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                  <polyline points="7 10 12 15 17 10"></polyline>
+                  <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                <span>Download PNG</span>
+              </button>
+              <button type="button" id="download-txt-btn" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>Download TXT</span>
+              </button>
+              <button type="button" id="copy-ascii-btn" class="btn btn-secondary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>Copy ASCII</span>
+              </button>
+            </div>
+
+            <!-- Personal Keepsake Note -->
+            <div class="keepsake-note">
+              <div class="keepsake-header">
+                <label for="personal-note-input" class="keepsake-label">Personal Note <span class="keepsake-optional">(optional &middot; included on PNG export)</span></label>
+                <div class="quote-pills" aria-label="Suggested sentiments">
+                  <button type="button" class="quote-pill" data-quote="Every little detail reminds me of you.">Every little detail</button>
+                  <button type="button" class="quote-pill" data-quote="Not just a picture. A little piece of a memory.">A piece of a memory</button>
+                  <button type="button" class="quote-pill" data-quote="Some faces are impossible to forget.">Impossible to forget</button>
+                </div>
+              </div>
+              <input
+                type="text"
+                id="personal-note-input"
+                class="keepsake-input"
+                maxlength="120"
+                value="Not just a picture. A little piece of a memory."
+                placeholder="Write a quiet note to accompany this portrait..."
+              >
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p class="footer-quote">&ldquo;Every little detail reminds me of you.&rdquo;</p>
+      <p class="footer-meta">A Little Piece of You &mdash; 100% client-side. No uploads, no tracking, no servers.</p>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./script.js"></script>
+</body>
+</html>

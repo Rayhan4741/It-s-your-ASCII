@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0d0d14"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" stroke="#c4b5fd" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="32" cy="32" r="20" fill="url(#glow)" fill-opacity="0.22"/>
+  <text x="32" y="29" text-anchor="middle" font-family="monospace" font-size="13" font-weight="700" fill="#c4b5fd" letter-spacing="2">.:*</text>
+  <text x="32" y="44" text-anchor="middle" font-family="monospace" font-size="14" font-weight="700" fill="#f4a8c4" letter-spacing="1">#@%</text>
+  <defs>
+    <radialGradient id="glow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(32 32) rotate(90) scale(20)">
+      <stop stop-color="#c4b5fd"/>
+      <stop offset="1" stop-color="#f4a8c4" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+</svg>
