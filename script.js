@@ -14,14 +14,14 @@
 
   const VIDEO_FRAME_INTERVAL_MS = 1000 / 24; // Smooth 24 FPS live ASCII video
 
-  // Monospace character width-to-height ratio (calibrated for bold line-height: 0.96)
-  const CHAR_ASPECT_RATIO = 0.6;
+  // Monospace character width-to-height ratio (calibrated for bold line-height: 1.02)
+  const CHAR_ASPECT_RATIO = 0.58;
   const MAX_OUTPUT_ROWS = 360;
 
   const CHAR_SETS = {
-    standard: ' .,:;+*?%S#@',
+    standard: ' .,:;+=*#%@',
     dense: " .'`^\",:;Il!i><~+_-?][}{1)(|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$",
-    minimal: ' .:-=+*#%@',
+    minimal: ' .:-=#@',
     blocks: ' ░▒▓█',
   };
 
@@ -42,10 +42,9 @@
       columns: getDefaultColumns(),
       charsetKey: 'standard',
       customCharset: CHAR_SETS.standard,
-      brightness: 6,
-      contrast: 14,
-      shadowBoost: 35,
-      colorDepth: true,
+      brightness: 0,
+      contrast: 10,
+      shadowBoost: 20,
       invert: false,
       bgKey: 'obsidian',
     };
@@ -56,6 +55,7 @@
      ======================================================================== */
 
   const state = {
+    studioTab: 'image', // 'image' | 'video' (user-selected tab)
     mediaType: null, // null | 'image' | 'video'
     image: null,
     objectUrl: null,
@@ -91,8 +91,11 @@
     errorDismiss: document.getElementById('error-dismiss'),
 
     uploadZone: document.getElementById('upload-zone'),
+    uploadTitle: document.getElementById('upload-title'),
+    uploadMeta: document.getElementById('upload-meta'),
     fileInput: document.getElementById('file-input'),
     uploadLoading: document.getElementById('upload-loading'),
+    mediaTabs: document.querySelectorAll('.mode-tab[data-media-tab]'),
 
     workspace: document.getElementById('workspace'),
     sourcePanelTitle: document.getElementById('source-panel-title'),
@@ -115,7 +118,6 @@
     contrastValue: document.getElementById('contrast-value'),
     shadowSlider: document.getElementById('shadow-slider'),
     shadowValue: document.getElementById('shadow-value'),
-    glowToggle: document.getElementById('glow-toggle'),
     invertToggle: document.getElementById('invert-toggle'),
     bgSwatches: document.querySelectorAll('.swatch[data-bg]'),
 
@@ -246,15 +248,46 @@
     return null;
   }
 
+  function setStudioTab(tab) {
+    const nextTab = tab === 'video' ? 'video' : 'image';
+    if (state.mediaType && state.mediaType !== nextTab) {
+      removeCurrentImage({ silent: true });
+    }
+    state.studioTab = nextTab;
+    clearError();
+
+    dom.mediaTabs.forEach((btn) => {
+      const active = btn.dataset.mediaTab === nextTab;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    });
+
+    if (nextTab === 'video') {
+      dom.fileInput.accept = '.mp4,.webm,.mov,video/mp4,video/webm,video/quicktime';
+      dom.uploadTitle.textContent = 'Drop a short video here, or click to browse your device';
+      dom.uploadMeta.textContent = 'Supports MP4, WEBM, and MOV · Up to 50 MB · Processed 100% locally';
+    } else {
+      dom.fileInput.accept = '.jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp';
+      dom.uploadTitle.textContent = 'Drop a photograph here, or click to browse your device';
+      dom.uploadMeta.textContent = 'Supports JPG, PNG, and WEBP · Up to 10 MB · Processed 100% locally';
+    }
+  }
+
   function validateFile(file) {
     if (!file) {
-      return { error: 'No file was selected. Please choose a photo or video.' };
+      return { error: 'No file was selected. Please choose a file.' };
     }
 
     const mediaType = detectMediaType(file);
-    if (!mediaType) {
+    if (state.studioTab === 'image' && mediaType !== 'image') {
       return {
-        error: 'Unsupported file type. Upload a photo (JPG, PNG, WEBP) or video (MP4, WEBM, MOV).',
+        error: 'Unsupported file type. Upload a JPG, JPEG, PNG, or WEBP photo (or switch to the Video ASCII tab).',
+      };
+    }
+
+    if (state.studioTab === 'video' && mediaType !== 'video') {
+      return {
+        error: 'Unsupported file type. Upload an MP4, WEBM, or MOV video (or switch to the Photo Portrait tab).',
       };
     }
 
@@ -490,7 +523,7 @@
     img.src = nextUrl;
   }
 
-  function removeCurrentImage() {
+  function removeCurrentImage({ silent = false } = {}) {
     state.uploadToken++;
     cancelAnimation();
     releaseVideoElement();
@@ -511,7 +544,7 @@
     dom.workspace.hidden = true;
     dom.uploadZone.hidden = false;
     clearError();
-    showToast('Media removed.');
+    if (!silent) showToast('Media removed.');
   }
 
   /* ========================================================================
@@ -625,12 +658,12 @@
     const plainLines = new Array(rows);
     const colorGrid = new Uint8ClampedArray(effectiveCols * rows * 3);
 
-    // Precompute gamma lift lookup table to compensate for dark gaps between ASCII glyphs in Color mode
+    // Gentle gamma lift LUT for clean, faithful ink brightness on dark canvases
     const colorLiftLUT = new Uint8ClampedArray(256);
     for (let i = 0; i < 256; i++) {
       colorLiftLUT[i] = theme.isLight
         ? i
-        : clamp(Math.round(Math.pow(i / 255, 0.72) * 255), 0, 255);
+        : clamp(Math.round(Math.pow(i / 255, 0.8) * 255), 0, 255);
     }
 
     for (let y = 0; y < rows; y++) {
@@ -643,11 +676,11 @@
         let gAdj = clamp(Math.round(contrastFactor * (pixels[idx + 1] - 128) + 128 + brightness), 0, 255);
         let bAdj = clamp(Math.round(contrastFactor * (pixels[idx + 2] - 128) + 128 + brightness), 0, 255);
 
-        // Selective shadow recovery lifts backlit/shaded faces without blowing out bright backgrounds
+        // Selective shadow recovery lifts shaded faces without blowing out bright backgrounds
         if (shadowStrength > 0) {
           const baseLum = (0.299 * rAdj + 0.587 * gAdj + 0.114 * bAdj) / 255;
           const inv = 1 - baseLum;
-          const gain = 1 + shadowStrength * 1.45 * inv * inv;
+          const gain = 1 + shadowStrength * 1.25 * inv * inv;
           rAdj = clamp(Math.round(rAdj * gain), 0, 255);
           gAdj = clamp(Math.round(gAdj * gain), 0, 255);
           bAdj = clamp(Math.round(bAdj * gain), 0, 255);
@@ -662,15 +695,13 @@
         colorGrid[cIdx + 1] = gOut;
         colorGrid[cIdx + 2] = bOut;
 
-        // Perceptual luminance (Rec. 601) with gentle shadow lift so backlit faces retain clear detail
+        // Perceptual luminance (Rec. 601)
         const rawLum = (0.299 * rAdj + 0.587 * gAdj + 0.114 * bAdj) / 255;
-        const liftedLum = Math.pow(rawLum, 0.82);
+        let mapped = effectiveInvert ? 1 - rawLum : rawLum;
 
-        let mapped = effectiveInvert ? 1 - liftedLum : liftedLum;
-
-        // In Full Color mode on dark backgrounds, lift the minimum glyph density for non-black pixels
-        if (isColorMode && !theme.isLight && rawLum > 0.04) {
-          mapped = 0.24 + mapped * 0.76;
+        // Keep shaded face details visible in Full Color mode on dark canvases
+        if (isColorMode && !theme.isLight && rawLum > 0.05) {
+          mapped = 0.18 + mapped * 0.82;
         }
 
         const charIdx = clamp(Math.round(mapped * rampLastIdx), 0, rampLastIdx);
@@ -753,7 +784,6 @@
       return;
     }
 
-    const useGlowFill = Boolean(state.settings.colorDepth) && !theme.isLight;
     let lastFill = '';
     for (let y = 0; y < rows; y++) {
       const line = plainLines[y];
@@ -764,23 +794,12 @@
         const ch = line[x];
         if (ch === ' ') continue;
         const cIdx = (rowOffset + x) * 3;
-        const r = colorGrid[cIdx];
-        const g = colorGrid[cIdx + 1];
-        const b = colorGrid[cIdx + 2];
-        const drawX = pad + x * charWidth;
-
-        if (useGlowFill) {
-          ctx.fillStyle = `rgba(${r},${g},${b},0.24)`;
-          ctx.fillRect(drawX, drawY, charWidth + 0.6, lineHeight + 0.6);
-          lastFill = '';
-        }
-
-        const fill = `rgb(${r},${g},${b})`;
+        const fill = `rgb(${colorGrid[cIdx]},${colorGrid[cIdx + 1]},${colorGrid[cIdx + 2]})`;
         if (fill !== lastFill) {
           ctx.fillStyle = fill;
           lastFill = fill;
         }
-        ctx.fillText(ch, drawX, drawY);
+        ctx.fillText(ch, pad + x * charWidth, drawY);
       }
     }
   }
@@ -914,9 +933,6 @@
     let curG = grid[rowOffset * 3 + 1] & 0xfc;
     let curB = grid[rowOffset * 3 + 2] & 0xfc;
 
-    const theme = BG_THEMES[state.settings.bgKey] || BG_THEMES.obsidian;
-    const useGlowFill = Boolean(state.settings.colorDepth) && !theme.isLight;
-
     for (let x = 1; x <= cols; x++) {
       let sameColor = false;
       let nextR = 0;
@@ -934,9 +950,6 @@
       if (!sameColor) {
         const span = document.createElement('span');
         span.style.color = `rgb(${curR},${curG},${curB})`;
-        if (useGlowFill) {
-          span.style.backgroundColor = `rgba(${curR},${curG},${curB},0.22)`;
-        }
         span.textContent = lineText.slice(runStart, x);
         lineEl.appendChild(span);
 
@@ -1115,7 +1128,7 @@
       return;
     }
 
-    const baseFontSize = 14;
+    const baseFontSize = 16;
     const fontFamily = '"Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace';
     ctx.font = `700 ${baseFontSize}px ${fontFamily}`;
     const charWidth = ctx.measureText('M').width;
@@ -1152,7 +1165,6 @@
         ctx.fillText(plainLines[y], paddingX, paddingTop + y * lineHeight);
       }
     } else {
-      const useGlowFill = Boolean(state.settings.colorDepth) && !theme.isLight;
       let lastFill = '';
       for (let y = 0; y < rows; y++) {
         const line = plainLines[y];
@@ -1163,23 +1175,12 @@
           const ch = line[x];
           if (ch === ' ') continue;
           const cIdx = (rowOffset + x) * 3;
-          const r = colorGrid[cIdx];
-          const g = colorGrid[cIdx + 1];
-          const b = colorGrid[cIdx + 2];
-          const drawX = paddingX + x * charWidth;
-
-          if (useGlowFill) {
-            ctx.fillStyle = `rgba(${r},${g},${b},0.24)`;
-            ctx.fillRect(drawX, drawY, charWidth + 0.6, lineHeight + 0.6);
-            lastFill = '';
-          }
-
-          const fill = `rgb(${r},${g},${b})`;
+          const fill = `rgb(${colorGrid[cIdx]},${colorGrid[cIdx + 1]},${colorGrid[cIdx + 2]})`;
           if (fill !== lastFill) {
             ctx.fillStyle = fill;
             lastFill = fill;
           }
-          ctx.fillText(ch, drawX, drawY);
+          ctx.fillText(ch, paddingX + x * charWidth, drawY);
         }
       }
     }
@@ -1274,7 +1275,6 @@
     dom.shadowSlider.value = String(s.shadowBoost);
     dom.shadowValue.textContent = `${s.shadowBoost}%`;
 
-    dom.glowToggle.checked = s.colorDepth;
     dom.invertToggle.checked = s.invert;
 
     dom.bgSwatches.forEach((swatch) => {
@@ -1301,6 +1301,13 @@
     // Hero smooth scroll
     dom.heroCta.addEventListener('click', () => {
       dom.studioSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    // Photo / Video studio mode tabs
+    dom.mediaTabs.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        setStudioTab(btn.dataset.mediaTab);
+      });
     });
 
     // Error banner dismiss
@@ -1413,12 +1420,6 @@
       debouncedRegenerate();
     });
 
-    // Rich color depth toggle
-    dom.glowToggle.addEventListener('change', (e) => {
-      state.settings.colorDepth = e.target.checked;
-      regeneratePortrait({ animate: false });
-    });
-
     // Invert tone toggle
     dom.invertToggle.addEventListener('change', (e) => {
       state.settings.invert = e.target.checked;
@@ -1510,5 +1511,6 @@
      ======================================================================== */
 
   syncControlsToState();
+  setStudioTab('image');
   bindEvents();
 })();

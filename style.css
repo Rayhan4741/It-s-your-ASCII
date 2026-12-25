@@ -96,6 +96,11 @@ button {
   outline-offset: 2px;
 }
 
+/* Ensure HTML hidden attribute always wins over author display rules (.btn, .source-preview, etc.) */
+[hidden] {
+  display: none !important;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -394,6 +399,37 @@ button {
   margin: 0;
   font-size: 14px;
   color: var(--text-secondary);
+}
+
+.studio-mode-tabs {
+  margin: 20px auto 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.mode-tab {
+  padding: 8px 18px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.mode-tab:hover {
+  color: var(--text-primary);
+}
+
+.mode-tab.is-active {
+  background: rgba(196, 181, 253, 0.16);
+  color: var(--accent-lavender);
 }
 
 /* Error Banner */
@@ -980,7 +1016,7 @@ button {
   font-family: var(--font-mono);
   font-size: var(--ascii-font-size, 5.5px);
   font-weight: 700;
-  line-height: 0.96;
+  line-height: 1.02;
   letter-spacing: 0;
   white-space: pre;
   color: var(--term-mono-fg, #e9e4f5);
